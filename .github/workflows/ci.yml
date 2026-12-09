@@ -44,7 +44,7 @@ jobs:
         uses: Vision940/bash-compat@v1.0.0
         with:
           versions: '4.4,5.0,5.1,5.2,5.3'
-          command: tests/namerefs.bash
+          command: tests/printa.bash
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4

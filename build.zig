@@ -32,7 +32,6 @@ pub fn build(b: *std.Build) void {
     const release_dir = "v" ++ zon.version;
 
     const staging = b.addWriteFiles();
-    const checksums = b.addSystemCommand(&.{"sha256sum"});
 
     for (targets) |triple| {
         const target = b.resolveTargetQuery(
@@ -64,9 +63,6 @@ pub fn build(b: *std.Build) void {
         );
 
         b.getInstallStep().dependOn(&install.step);
-
-        checksums.addArg(name);
-        checksums.addFileInput(artifact);
     }
 }
 

@@ -20,8 +20,6 @@ pub const sh_ae_map_func_t = fn ([*c]ARRAY_ELEMENT, ?*anyopaque) callconv(.c) c_
 pub const ARRAY_ELEMENT = extern struct {
     ind: c_long = 0,
     value: [*c]u8 = null,
-    next: [*c]ARRAY_ELEMENT = null,
-    prev: [*c]ARRAY_ELEMENT = null,
 };
 
 pub const SHELL_VAR = extern struct {
@@ -56,7 +54,7 @@ pub inline fn nameref_p(v: *const SHELL_VAR) bool {
     return (v.*.attributes & att_nameref) != 0;
 }
 
-pub inline fn element_value(ae: *const ARRAY_ELEMENT) [*c]u8 {
-    return @ptrCast(ae.*.value);
+pub inline fn element_value(ae: *const ARRAY_ELEMENT) [*c]const u8 {
+    return ae.value;
 }
 

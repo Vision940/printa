@@ -20,14 +20,13 @@ declare -n nested_ref=src_ref
 declare -n missing_ref=nonexistent
 declare -n element_ref='src[0]'
 
-printa src || exit 1
-printf '\n'
-
-printa src_ref || exit 1
-printf '\n'
+[[ "$(printa src)" == helloworld ]] || exit 1
+[[ "$(printa src_ref)" == helloworld ]] || exit 1
+[[ "$(printa nested_ref)" == helloworld ]] || exit 1
 
 printa missing_ref && exit 1
 printa element_ref && exit 1
+printa src >/dev/full && exit 1
 
 echo Success!
 exit 0

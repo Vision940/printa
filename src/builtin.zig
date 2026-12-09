@@ -45,6 +45,7 @@ pub extern fn builtin_error([*c]const u8, ...) void;
 pub extern fn builtin_warning([*c]const u8, ...) void;
 
 pub extern fn shell_version_string() [*c]u8;
+pub extern fn sh_chkwrite(c_int) c_int;
 
 // Bash Variables
 pub extern var loptend: [*c]WORD_LIST;

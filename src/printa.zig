@@ -23,14 +23,19 @@ const bltin = @import("builtin.zig");
 const build_opts = @import("build_options");
 
 
-fn printVersion() void {
+fn printVersion() c_int {
     const version_text = std.fmt.comptimePrint(
         \\printa {s}
         \\Copyright (C) 2026 Daniel Tucker <github.com/Vision940>
         \\
         \\License MIT
     , .{build_opts.version});
-    _ = std.c.printf("%s\n", version_text.ptr);
+
+    const rc = std.c.printf("%s\n", version_text.ptr);
+    return bltin.sh_chkwrite(
+        if (rc < 0) bltin.EXECUTION_FAILURE
+        else bltin.EXECUTION_SUCCESS,
+    );
 }
 
 fn printElement(ae: [*c]arr.ARRAY_ELEMENT, _: ?*anyopaque) callconv(.c) c_int {
@@ -41,8 +46,7 @@ export fn printa_builtin(list: [*c]bltin.WORD_LIST) c_int {
     if (list != null) {
         const arg = std.mem.span(list.*.word.*.word);
         if (std.mem.eql(u8, arg, "--version")) {
-            printVersion();
-            return bltin.EXECUTION_SUCCESS;
+            return printVersion();
         }
     }
 
@@ -56,8 +60,7 @@ export fn printa_builtin(list: [*c]bltin.WORD_LIST) c_int {
                 return bltin.EX_USAGE;
             },
             'v' => {
-                printVersion();
-                return bltin.EXECUTION_SUCCESS;
+                return printVersion();
             },
             else => {
                 bltin.builtin_usage();
@@ -115,7 +118,7 @@ export fn printa_builtin(list: [*c]bltin.WORD_LIST) c_int {
     // Print array
     arr.array_walk(src_arr, printElement, null);
 
-    return bltin.EXECUTION_SUCCESS;
+    return bltin.sh_chkwrite(bltin.EXECUTION_SUCCESS);
 }
 
 export fn printa_builtin_load(_: [*c]u8) c_int {
