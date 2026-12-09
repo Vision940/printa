@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+
+## dev/select-library ##
+## select-library selects the appropriate arch/libc library for a builtin
+##
+## builtin_path DIR NAME [[v]VERSION]
+##   select library matching DIR/vVERSION/NAME*-<arch>
+##   returns 0 with REPLY populated with library path if successful
+##   selects latest version if VERSION unspecified
+##
+## Author: Daniel Tucker <github.com/Vision940>
+##
+
+builtin_path() {
+  [[ "$OSTYPE" == linux* && -r /proc/self/maps ]] || return 1
+
+  local dir=${1:?need release dir}
+  local name=${2:?need builtin name}
+  local version=${3:-}
+  local abi='' line path libc required
+
+  local arch="$HOSTTYPE"
+  case $arch in
+    x86_64|aarch64) ;;
+    *) return 1 ;;
+  esac
+
+  [[ $dir == /* ]] || dir="$PWD/$dir"
+
+  # Default to latest release
+  if [[ -z $version ]]; then
+    version=$(for path in "$dir"/v[0-9]*; do
+      [[ -d $path ]] && printf '%s\n' "${path##*/}"
+    done | sort -V | tail -n 1)
+  fi
+
+  version=${version#v}
+  [[ -n $version ]] || return 1
+
+  # Get bash C lib type
+  while IFS= read -r line; do
+    case $line in
+      */ld-musl-*.so.1|*/libc.musl-*.so.1)
+        abi=musl
+        break
+      ;;
+      */libc.so.6|*/libc-[0-9]*.so)
+        abi=gnu
+        break
+      ;;
+    esac
+  done < /proc/self/maps
+
+  [[ -n $abi ]] || return 1
+
+  local prefix="$dir/v$version/$name-$version-$arch-linux-$abi"
+
+  if [[ "$abi" == "musl" ]]; then
+    [[ -f "$prefix" && -r "$prefix" ]] || return 1
+    REPLY="$prefix"
+    return 0
+  fi
+
+  # Not worried about not having getconf, it will just fail
+  libc="$(getconf GNU_LIBC_VERSION 2>/dev/null)" || return 1
+  [[ $libc =~ ^glibc\ ([0-9]+)\.([0-9]+)$ ]] || return 1
+  local major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]}
+
+  # Select highest compatible glibc
+  while IFS= read -r -d '' path; do
+    [[ -f "$path" && -r "$path" ]] || continue
+
+    required="${path#"$prefix".}"
+    [[ $required =~ ^([0-9]+)\.([0-9]+)$ ]] || continue
+
+    if (( major >  BASH_REMATCH[1] ||
+         (major == BASH_REMATCH[1] && minor >= BASH_REMATCH[2]) ))
+    then # this if style is zig's fault
+      REPLY="$path"
+      return 0
+    fi
+  done < <(printf '%s\0' "$prefix".* | sort -zVr)
+
+  return 1
+}
+
+if builtin_path "$@"; then
+  echo "$REPLY"
+else
+  echo No compatible library found 1>&2
+  exit 1
+fi
+
