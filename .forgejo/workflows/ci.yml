@@ -2,107 +2,16 @@ name: CI
 
 on:
   push:
-    branches:
-      - '**'
-    tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+'
+    branches: ['**']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   pull_request:
-  workflow_dispatch:
-
-permissions:
-  contents: read
 
 jobs:
-  build-and-test:
+  ci:
     runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          persist-credentials: false
-
-      - name: Setup Zig
-        uses: mlugg/setup-zig@v2
-
-      - name: Validate release version
-        if: github.ref_type == 'tag'
-        shell: bash
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          packageVersion="$(sed -nE \
-            's/^[[:space:]]*\.version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' \
-            build.zig.zon)"
-
-          [[ "$version" == "$packageVersion" ]]
-
-      - name: Build release artifacts
-        run: zig build
-
-      - name: Set bash-compat workdir
-        run: |
-          container=$(docker ps -q --filter "volume=$PWD")
-          BC_WORKDIR=$(docker inspect "$container" --format \
-            '{{range .Mounts}}{{if eq .Destination "'"$PWD"'"}}{{.Source}}{{end}}{{end}}')
-          echo "BC_WORKDIR=$BC_WORKDIR" >> "$GITHUB_ENV"
-
-      - name: Test Bash compatibility
-        uses: Vision940/bash-compat@v1.0.1
-        with:
-          versions: '4.4,5.0,5.1,5.2,5.3'
-          command: tests/printa.bash
-
-      - name: Upload artifacts
-        uses: https://data.forgejo.org/forgejo/upload-artifact@v4
-        with:
-          name: printa
-          path: zig-out/
-          if-no-files-found: error
-          retention-days: 1
-
-  publish:
-    needs: build-and-test
-    if: github.event_name == 'push' && github.ref_type == 'tag'
-    runs-on: ubuntu-latest
-
+    uses: https://github.com/Vision940/zig-loadables-ci/.forgejo/workflows/ci.yml@v1.0.0
+    with:
+      builtin: printa
     permissions:
       contents: write
-
-    steps:
-      - name: Download tested artifacts
-        uses: https://data.forgejo.org/forgejo/download-artifact@v4
-        with:
-          name: printa
-          path: zig-out/
-
-      - name: Verify artifacts and generate checksums
-        shell: bash
-        run: |
-          cd "zig-out/$GITHUB_REF_NAME"
-          version="${GITHUB_REF_NAME#v}"
-
-          targets=(
-            x86_64-linux-gnu.2.17
-            x86_64-linux-musl
-            aarch64-linux-gnu.2.17
-            aarch64-linux-musl
-          )
-
-          for target in "${targets[@]}"; do
-            test -s "printa-$version-$target"
-          done
-
-          sha256sum printa-"$version"-* > SHA256SUMS
-
-      - name: Publish release
-        uses: https://data.forgejo.org/actions/forgejo-release@v2.13.4
-        with:
-          direction: upload
-          url: ${{ github.server_url }}
-          repo: ${{ github.repository }}
-          token: ${{ secrets.GITHUB_TOKEN }}
-          tag: ${{ github.ref_name }}
-          title: ${{ github.ref_name }}
-          release-dir: zig-out/${{ github.ref_name }}
 
