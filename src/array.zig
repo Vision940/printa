@@ -23,15 +23,13 @@
 // */
 //
 // Adapted from `zig translate-c` output
-// Implements bash definitions for array copy functionality
+// Implements bash definitions for array printing functionality
 //
 
 // Bash Constants
 pub const att_array: c_int = 0x0000004;
-pub const att_local: c_int = 0x0000020;
 pub const att_nameref: c_int = 0x0000800;
 pub const att_special: c_int = 0x0010000;
-pub const att_invisible: c_int = 0x0001000;
 
 pub const ARRAY = opaque {};
 
@@ -56,12 +54,8 @@ pub const SHELL_VAR = extern struct {
 };
 
 // Bash Functions
-pub extern fn array_copy(*ARRAY) ?*ARRAY;
-pub extern fn array_dispose(*ARRAY) void;
 pub extern fn legal_identifier([*c]const u8) c_int;
 pub extern fn find_variable([*c]const u8) ?*SHELL_VAR;
-pub extern fn find_variable_noref([*c]const u8) ?*SHELL_VAR;
-pub extern fn find_or_make_array_variable([*c]const u8, c_int) ?*SHELL_VAR;
 pub extern fn array_walk(*ARRAY, ?*const sh_ae_map_func_t, ?*anyopaque) void;
 
 // Bash Macros
@@ -71,10 +65,6 @@ pub inline fn array_cell(v: *const SHELL_VAR) ?*ARRAY {
 
 pub inline fn array_p(v: *const SHELL_VAR) bool {
     return (v.*.attributes & att_array) != 0;
-}
-
-pub inline fn nameref_p(v: *const SHELL_VAR) bool {
-    return (v.*.attributes & att_nameref) != 0;
 }
 
 pub inline fn element_value(ae: *const ARRAY_ELEMENT) [*c]const u8 {

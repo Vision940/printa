@@ -34,9 +34,10 @@
 
 const std = @import("std");
 
-const arr = @import("array.zig");
-const bash = @import("bash.zig");
+const arr   = @import("array.zig");
+const bash  = @import("bash.zig");
 const bltin = @import("builtin.zig");
+const el    = @import("element.zig");
 
 const build_opts = @import("build_options");
 
@@ -54,10 +55,6 @@ fn printVersion() c_int {
         if (rc < 0) bltin.EXECUTION_FAILURE
         else bltin.EXECUTION_SUCCESS,
     );
-}
-
-fn printElement(ae: [*c]arr.ARRAY_ELEMENT, _: ?*anyopaque) callconv(.c) c_int {
-    return std.c.printf("%s", arr.element_value(ae));
 }
 
 export fn printa_builtin(list: [*c]bltin.WORD_LIST) c_int {
@@ -133,10 +130,18 @@ export fn printa_builtin(list: [*c]bltin.WORD_LIST) c_int {
     const src_arr = arr.array_cell(src) orelse
         return bltin.EXECUTION_FAILURE;
 
-    // Print array
-    arr.array_walk(src_arr, printElement, null);
+    // Set up element context
+    var context: el.ElementContext = .{};
 
-    return bltin.sh_chkwrite(bltin.EXECUTION_SUCCESS);
+    // Print array with optimizing context
+    arr.array_walk(src_arr, el.printElement, &context);
+
+    // Print final ANSI reset after array
+    if (context.hasAnsi)
+        _ = context.reset();
+
+    const rc = if (context.printFail) bltin.EXECUTION_FAILURE else bltin.EXECUTION_SUCCESS;
+    return bltin.sh_chkwrite(rc);
 }
 
 export fn printa_builtin_load(_: [*c]u8) c_int {
@@ -150,10 +155,13 @@ export fn printa_builtin_load(_: [*c]u8) c_int {
 export fn printa_builtin_unload(_: [*c]u8) void {}
 
 export var printa_doc = [_][*c]u8{
-    @constCast("Print an indexed array."),
+    @constCast("Print an indexed array with ANSI optimization."),
     @constCast("    Prints all values of an indexed array in index order."),
     @constCast("    Values are printed without separators or a trailing newline."),
     @constCast("    Supports sparse arrays and namerefs."),
+    @constCast(""),
+    @constCast("    If the array elements contain ANSI bg/fg sequences, redundant"),
+    @constCast("      sequences will be optimized out."),
     @constCast(""),
     @constCast("    Options:"),
     @constCast("      -h, --help       print help"),
