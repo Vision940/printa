@@ -1,6 +1,6 @@
 .{
     .name = .printa,
-    .version = "0.0.0",
+    .version = "1.0.0",
     .fingerprint = 0x4c73ac5296607c8c, // Changing this has security and trust implications.
     .minimum_zig_version = "0.17.1",
     .paths = .{
