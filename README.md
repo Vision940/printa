@@ -29,19 +29,20 @@ Compatible with bash 4.4 and up.
 > help printa
 printa: printa [-hv] arr
     Print an indexed array with ANSI optimization.
-        Prints all values of an indexed array in index order.
-        Values are printed without separators or a trailing newline.
-        Supports sparse arrays and namerefs.
 
-        If the array elements contain ANSI bg/fg sequences, redundant
-          sequences will be optimized out.
+    Prints all values of an indexed array in index order.
+    Values are printed without separators or a trailing newline.
+    Supports sparse arrays and namerefs.
 
-        Options:
-          -h, --help       print help
-          -v, --version    print printa version
+    If the array elements contain ANSI bg/fg sequences, redundant
+      sequences will be optimized out.
 
-        Exit Status:
-        Returns success unless an invalid option is supplied or an error occurs.
+    Options:
+      -h, --help       print help
+      -v, --version    print printa version
+
+    Exit Status:
+    Returns success unless an invalid option is supplied or an error occurs.
 ```
 
 ## ANSI Optimization Details
