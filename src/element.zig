@@ -32,6 +32,8 @@ const std = @import("std");
 
 const arr = @import("array.zig");
 
+extern "c" var stdout: *std.c.FILE;
+
 pub const ElementContext = struct {
     prevAnsi: []const u8 = "",
     prevReset: bool = false,
@@ -43,8 +45,8 @@ pub const ElementContext = struct {
         if (self.printFail)
             return false;
 
-        const rc = std.c.printf("%.*s", @as(c_int, @intCast(value.len)), value.ptr);
-        self.printFail = rc < 0;
+        const written = std.c.fwrite(value.ptr, 1, value.len, stdout);
+        self.printFail = written != value.len;
 
         return !self.printFail;
     }
